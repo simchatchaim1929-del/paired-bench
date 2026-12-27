@@ -1,0 +1,35 @@
+name: bench
+
+on:
+  workflow_dispatch:
+    inputs:
+      pairs:
+        description: "pairs per block (2 games per pair)"
+        default: "50"
+      seed0:
+        description: "first seed"
+        default: "1000"
+
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        block: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: run block
+        run: |
+          SEED0=${{ github.event.inputs.seed0 || '1000' }}
+          PAIRS=${{ github.event.inputs.pairs || '50' }}
+          START=$(( SEED0 + ${{ matrix.block }} * PAIRS ))
+          node bench.mjs --pairs "$PAIRS" --seed0 "$START" --engine ./engine.cjs
